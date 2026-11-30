@@ -14,6 +14,8 @@ export function useBossTracker() {
   const now = ref(Date.now())
   const manualEdit = ref(null)
   const isDark = ref(false)
+  const undoCooldown = ref({}) // { bossId: timestamp_end }
+  const undoModalData = ref(null) // { boss: ... } или null
   let ticker = null
 
   function toggleTheme() {
@@ -279,6 +281,48 @@ export function useBossTracker() {
     }
   }
 
+  // ===== Модальное окно для отмены =====
+  function requestUndo(boss) {
+    undoModalData.value = { boss }
+  }
+
+  function cancelUndo() {
+    undoModalData.value = null
+  }
+
+  async function confirmUndo() {
+    if (!undoModalData.value) return
+    const boss = undoModalData.value.boss
+    undoModalData.value = null
+    await undoLastKill(boss)
+  }
+
+  // ===== Отмена последнего убийства =====
+  function isUndoOnCooldown(bossId) {
+    const end = undoCooldown.value[bossId]
+    if (!end) return false
+    if (Date.now() >= end) {
+      delete undoCooldown.value[bossId]
+      return false
+    }
+    return true
+  }
+
+  async function undoLastKill(boss) {
+    loadingId.value = boss.id
+    const { error } = await supabase.rpc('undo_last_kill', {
+      boss_name_param: boss.id
+    })
+    loadingId.value = null
+    if (error) {
+      alert(error.message)
+    } else {
+      undoCooldown.value[boss.id] = Date.now() + 30 * 60 * 1000 // 30 минут
+      await fetchKills()
+      await fetchMonitors()
+    }
+  }
+
   function formatTime(date) {
     const d = date instanceof Date ? date : new Date(date)
     return new Intl.DateTimeFormat('ru-RU', {
@@ -321,6 +365,8 @@ export function useBossTracker() {
     toggleMonitor, removeMonitor, fixedLeft, fmtHours, fmtMs,
     lowBosses, highBosses, testBosses, allBosses,
     addKill, openManual, cancelManual, saveManual, clearKill,
+    undoLastKill, isUndoOnCooldown,
+    undoModalData, requestUndo, cancelUndo, confirmUndo,
     formatTime, signOut,
     maxRespawnTime,
   }

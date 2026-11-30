@@ -8,6 +8,8 @@ const {
   testBosses, allBosses,
   loadingId, manualEdit,
   addKill, openManual, cancelManual, saveManual, clearKill,
+  undoLastKill, isUndoOnCooldown,
+  undoModalData, requestUndo, cancelUndo, confirmUndo,
   formatTime, signOut,
   maxRespawnTime,
 } = useBossTracker()
@@ -131,6 +133,16 @@ const {
                 </button>
                 <button class="kill-btn ghost-btn" @click="openManual(boss)" :disabled="loadingId === boss.id" title="Ввести время">⏱</button>
                 <button v-if="lastKill(boss.id)" class="kill-btn clear-btn" @click="clearKill(boss)" :disabled="loadingId === boss.id" title="Очистить">✕</button>
+                <!-- Кнопка отмены с модалкой -->
+                <button 
+                  v-if="lastKill(boss.id)" 
+                  class="kill-btn undo-btn" 
+                  @click="requestUndo(boss)" 
+                  :disabled="loadingId === boss.id || isUndoOnCooldown(boss.id)" 
+                  title="Отменить последнее убийство"
+                >
+                  {{ isUndoOnCooldown(boss.id) ? '⏳' : '↩' }}
+                </button>
               </div>
               <div v-else class="manual-form" @click.stop>
                 <input type="datetime-local" v-model="manualEdit.value" class="manual-input" />
@@ -245,6 +257,16 @@ const {
                   </button>
                   <button class="kill-btn ghost-btn" @click="openManual(boss)" :disabled="loadingId === boss.id" title="Ввести время">⏱</button>
                   <button v-if="lastKill(boss.id)" class="kill-btn clear-btn" @click="clearKill(boss)" :disabled="loadingId === boss.id" title="Очистить">✕</button>
+                  <!-- Кнопка отмены с модалкой -->
+                  <button 
+                    v-if="lastKill(boss.id)" 
+                    class="kill-btn undo-btn" 
+                    @click="requestUndo(boss)" 
+                    :disabled="loadingId === boss.id || isUndoOnCooldown(boss.id)" 
+                    title="Отменить последнее убийство"
+                  >
+                    {{ isUndoOnCooldown(boss.id) ? '⏳' : '↩' }}
+                  </button>
                 </div>
                 <div v-else class="manual-form" @click.stop>
                   <input type="datetime-local" v-model="manualEdit.value" class="manual-input" />
@@ -257,9 +279,29 @@ const {
         </tbody>
       </table>
     </section>
+
+    <!-- Модальное окно подтверждения отмены -->
+    <!-- Модальное окно подтверждения отмены -->
+<Teleport to="body">
+  <div v-if="undoModalData" class="modal-overlay" @click.self="cancelUndo">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Отменить убийство</h3>
+      </div>
+      <div class="modal-body">
+        <p class="modal-boss-name"><strong>{{ undoModalData.boss.name }}</strong></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-modal-cancel" @click="cancelUndo">Отмена</button>
+        <button class="btn-modal btn-modal-confirm" @click="confirmUndo" :disabled="loadingId === undoModalData.boss.id">
+          {{ loadingId === undoModalData.boss.id ? '…' : 'Подтвердить' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</Teleport>
   </div>
 </template>
-
 
 <style scoped>
 .tracker {
@@ -441,6 +483,24 @@ const {
 .clear-btn { background: #e6d0d0; color: #b03030; border: 1px solid #c09292; box-shadow: none; padding: 0.3rem 0.5rem; border-radius: 6px; font-size: 0.7rem; }
 .clear-btn:hover:not(:disabled) { background: #dbb8b8; }
 
+.undo-btn {
+  background: #e0e4ea;
+  color: #1e2024;
+  border: 1px solid #c0c5ce;
+  box-shadow: none;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+.undo-btn:hover:not(:disabled) {
+  background: #cdd3dc;
+  border-color: #5b8def;
+}
+.undo-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .manual-form { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
 .manual-input { padding: 0.2rem 0.3rem; border: 1px solid #c4c9d2; border-radius: 6px; font-size: 0.7rem; background: #fff; color: #1e2024; }
 
@@ -490,6 +550,14 @@ const {
 .tracker.dark-theme .ghost-btn:hover { background: #374151; }
 .tracker.dark-theme .clear-btn { background: #3a1a1a; border-color: #5a2020; color: #f87171; }
 .tracker.dark-theme .clear-btn:hover { background: #4a2020; }
+.tracker.dark-theme .undo-btn {
+  background: #2a2d34;
+  border-color: #374151;
+  color: #d1d5db;
+}
+.tracker.dark-theme .undo-btn:hover:not(:disabled) {
+  background: #374151;
+}
 .tracker.dark-theme .manual-input { background: #2a2d34; border-color: #374151; color: #d1d5db; }
 .tracker.dark-theme .test-section { background: #1f2126; }
 .tracker.dark-theme .test-title { color: #9ca3af; }
@@ -520,5 +588,103 @@ const {
 }
 .tracker.dark-theme .boss-hint {
   color: #e5e7eb;
+}
+
+/* ===== Модальное окно ===== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+.modal-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 1.2rem 1.8rem;
+  max-width: 360px;
+  width: 90%;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  animation: slideUp 0.2s ease;
+}
+.dark-theme .modal-dialog {
+  background: #1f2126;
+  color: #e5e7eb;
+}
+.modal-header {
+  margin-bottom: 0.5rem;
+}
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #111827;
+}
+.dark-theme .modal-header h3 {
+  color: #f3f4f6;
+}
+.modal-body {
+  margin-bottom: 1rem;
+}
+.modal-boss-name {
+  font-size: 1.1rem;
+  color: #1f2937;
+  margin: 0;
+}
+.dark-theme .modal-boss-name {
+  color: #e5e7eb;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.btn-modal {
+  padding: 0.45rem 1rem;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.btn-modal:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn-modal-cancel {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+.btn-modal-cancel:hover:not(:disabled) {
+  background: #d1d5db;
+}
+.dark-theme .btn-modal-cancel {
+  background: #374151;
+  color: #d1d5db;
+}
+.dark-theme .btn-modal-cancel:hover:not(:disabled) {
+  background: #4b5563;
+}
+.btn-modal-confirm {
+  background: #ef4444;
+  color: #ffffff;
+}
+.btn-modal-confirm:hover:not(:disabled) {
+  background: #dc2626;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 </style>
