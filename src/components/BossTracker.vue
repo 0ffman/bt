@@ -84,7 +84,10 @@ const {
               <template v-else-if="statusOf(boss) === 'estimate_min'">
                 <span class="meta-item estimate-min">По мин.: {{ formatTime(lastKill(boss.id).killed_at) }}</span>
               </template>
-              <span v-else class="meta-item alive">Реснулся: {{ formatTime(maxRespawnTime(boss)) }}</span>
+              <span v-else class="meta-item alive">
+  <template v-if="lastKill(boss.id) && lastKill(boss.id).estimate_min">—</template>
+  <template v-else>Реснулся: {{ formatTime(maxRespawnTime(boss)) }}</template>
+</span>
             </div>
           </td>
           <td class="td-killedby">
@@ -210,7 +213,10 @@ const {
                 <template v-else-if="statusOf(boss) === 'estimate_min'">
                   <span class="meta-item estimate-min">По мин.: {{ formatTime(lastKill(boss.id).killed_at) }}</span>
                 </template>
-                <span v-else class="meta-item alive">Реснулся: {{ formatTime(maxRespawnTime(boss)) }}</span>
+                <span v-else class="meta-item alive">
+  <template v-if="lastKill(boss.id) && lastKill(boss.id).estimate_min">—</template>
+  <template v-else>Реснулся: {{ formatTime(maxRespawnTime(boss)) }}</template>
+</span>
               </div>
             </td>
             <td class="td-killedby">
