@@ -40,8 +40,10 @@ export const BOSSES = [
   { id: 'cloe', name: 'Antharas Priest Cloe', level: 73, tier: 'high' },
   { id: 'sobekk', name: 'Krokian Padisha Sobekk', level: 74, tier: 'high', hint: '3 бухта', },
 
-  { id: 'test_low', name: 'TEST Low (1м + 30с)', level: 1, tier: 'test_low' },
-  { id: 'test_high', name: 'TEST High (2м + 1м)', level: 1, tier: 'test_high' },
+  // Event (6ч + 2ч рандома)
+  { id: 'jean_baptiste_bessieres', name: 'Jean-Baptiste Bessieres', level: 78, tier: 'event' },
+  { id: 'arnaud_de_cervole', name: 'Arnaud de Cervole', level: 78, tier: 'event' },
+  { id: 'azgram', name: 'Azgram', level: 78, tier: 'event' },
 ]
 
 // Окно респавна в часах: фикс + случайная добавка
@@ -49,14 +51,14 @@ export const RESPAWN_WINDOW = {
   low:  { fixed: 10, randomMax: 4 },
   high: { fixed: 12, randomMax: 4 },
 
-  test_low:  { fixed: 1 / 60, randomMax: 30 / 3600 },   // 1 минута + 30 секунд
-  test_high: { fixed: 2 / 60, randomMax: 1 / 60 },     // 2 минуты + 1 минута
+  // 6 часов фикс + 2 часа рандома
+  event: { fixed: 6, randomMax: 2 },
 }
 
-// «По минималке»: фикс + 8ч (разброс 4+4)
+// «По минималке»: добавка сверх фикса
 export function getEstimateMinExtraHours(tier) {
-  if (tier.startsWith('test_')) return 30 / 60 // 30 минут для тестов
-  return 8 // часов для обычных боссов
+  if (tier === 'event') return 2 // для новых боссов: 6ч + 2ч = 8ч максимум
+  return 8 // часов для обычных боссов (разброс 4+4)
 }
 
 export function fixedRespawnMs(tier) {
@@ -72,7 +74,7 @@ export function rollRespawnMs(tier) {
   return fixedRespawnMs(tier) + rollRandomMs(tier)
 }
 
-// «По минималке»: фикс + 8ч, без рандома
+// «По минималке»: фикс + добавка, без рандома
 export function estimateMinRespawnMs(tier) {
-  return fixedRespawnMs(tier) + ESTIMATE_MIN_EXTRA_HOURS * 3600 * 1000
+  return fixedRespawnMs(tier) + getEstimateMinExtraHours(tier) * 3600 * 1000
 }

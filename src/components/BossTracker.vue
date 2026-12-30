@@ -1,11 +1,13 @@
 <script setup>
+import { computed } from 'vue'
+import { BOSSES } from '../bosses'
 import { useBossTracker } from '../composables/useBossTracker'
 
 const {
   user, username, isDark, toggleTheme,
   monitorsFor, isMonitoring, toggleMonitor, removeMonitor, lastKill, statusOf,
   fixedLeft, fmtHours, fmtMs,
-  testBosses, allBosses,
+  allBosses,
   loadingId, manualEdit,
   addKill, openManual, cancelManual, saveManual, clearKill,
   undoLastKill, isUndoOnCooldown,
@@ -13,6 +15,11 @@ const {
   formatTime, signOut,
   maxRespawnTime,
 } = useBossTracker()
+
+// Новые боссы (tier 'event') выводятся отдельной секцией вместо тестовых
+const eventBosses = computed(() => BOSSES.filter(b => b.tier === 'event'))
+// Основная таблица без новых боссов (чтобы не дублировались)
+const mainBosses = computed(() => allBosses.value.filter(b => b.tier !== 'event'))
 </script>
 
 <template>
@@ -46,7 +53,7 @@ const {
       </thead>
       <tbody>
         <tr
-          v-for="boss in allBosses"
+          v-for="boss in mainBosses"
           :key="boss.id"
           class="boss-row"
           :class="`status-${statusOf(boss)}`"
@@ -158,8 +165,8 @@ const {
       </tbody>
     </table>
 
-    <section v-if="testBosses.length" class="test-section">
-      <h3 class="test-title">TEST</h3>
+    <section v-if="eventBosses.length" class="test-section">
+      <h3 class="test-title">Event</h3>
       <table class="boss-table">
         <thead>
           <tr>
@@ -175,7 +182,7 @@ const {
         </thead>
         <tbody>
           <tr
-            v-for="boss in testBosses"
+            v-for="boss in eventBosses"
             :key="boss.id"
             class="boss-row"
             :class="`status-${statusOf(boss)}`"
