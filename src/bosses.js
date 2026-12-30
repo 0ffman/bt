@@ -41,8 +41,8 @@ export const BOSSES = [
   { id: 'sobekk', name: 'Krokian Padisha Sobekk', level: 74, tier: 'high', hint: '3 бухта', },
 
   // Event (6ч + 2ч рандома)
-  { id: 'jean_baptiste_bessieres', name: 'Jean-Baptiste Bessieres', level: 78, tier: 'event' },
-  { id: 'arnaud_de_cervole', name: 'Arnaud de Cervole', level: 78, tier: 'event' },
+  { id: 'jean_baptiste_bessieres', name: 'Aden Knights Remains  -  Jean-Baptiste Bessieres', level: 78, tier: 'event' },
+  { id: 'arnaud_de_cervole', name: 'Elmore Knights Remains -  Arnaud de Cervole', level: 78, tier: 'event' },
   { id: 'azgram', name: 'Azgram', level: 78, tier: 'event' },
 ]
 
